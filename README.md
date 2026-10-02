@@ -24,6 +24,8 @@ HTTP API: GET /alerts -> get_alerts Lambda -> SecurityAlerts
 - Permisos para CloudFormation, S3, Lambda, IAM, DynamoDB, Step Functions y API Gateway.
 - `curl` y Python para formatear las respuestas de la API.
 
+Si `aws sts get-caller-identity` indica que no hay credenciales, inicia sesión con el método que use tu cuenta (por ejemplo `aws login` o un perfil SSO) y verifica de nuevo antes de desplegar.
+
 ## Despliegue
 
 Desde la raíz del repositorio:
