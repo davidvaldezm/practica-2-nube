@@ -2,8 +2,8 @@
 # Packages the Lambda source and deploys all practice resources with CloudFormation.
 set -Eeuo pipefail
 
-PROJECT_NAME="${PROJECT_NAME:-practica2-nube}"
-STACK_NAME="${STACK_NAME:-practica2-nube}"
+PROJECT_NAME="${PROJECT_NAME:-practica2-equipo2}"
+STACK_NAME="${STACK_NAME:-practica2-equipo2}"
 REGION="${AWS_REGION:-$(aws configure get region 2>/dev/null || true)}"
 REGION="${REGION:-us-east-1}"
 ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"

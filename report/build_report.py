@@ -5,8 +5,6 @@ from pathlib import Path
 from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle
-from reportlab.lib.units import inch
-from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen import canvas
 from reportlab.platypus import Paragraph
 
@@ -17,7 +15,6 @@ TEAM_NUMBER = os.environ.get("TEAM_NUMBER", "2")
 INK = HexColor("#143642")
 ACCENT = HexColor("#1B998B")
 PANEL = HexColor("#EDF5F3")
-PAGE_W, PAGE_H = letter
 LEFT, RIGHT = 46, 566
 
 

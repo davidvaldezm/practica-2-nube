@@ -2,6 +2,8 @@
 
 Sistema serverless para ingerir batches de OpenSSH, clasificar líneas sospechosas y consultarlas por HTTP. Está diseñado para cumplir la Práctica 2 de Desarrollo en la Nube.
 
+**Equipo 2:** David Valdez, Vittorio Catino y Juan Pablo Gutiérrez.
+
 ## Arquitectura
 
 ```text
@@ -41,7 +43,7 @@ El despliegue crea también un bucket temporal de artefactos para empaquetar el 
 Si debes reutilizar otro nombre para evitar colisiones, ejecútalo así:
 
 ```bash
-PROJECT_NAME=practica2-equipo7 STACK_NAME=practica2-equipo7 ./deploy.sh
+PROJECT_NAME=practica2-equipo2 STACK_NAME=practica2-equipo2 ./deploy.sh
 ```
 
 ## Generar batches y comprobar la API
@@ -60,7 +62,7 @@ Para usar el archivo real proporcionado en clase sin cambiar el repositorio:
 LOG_FILE=/ruta/al/loghub-openssh.log ./start_logging.sh 30
 ```
 
-El archivo incluido en `logs/openssh-example.log` contiene registros normales y tres líneas sospechosas para una demostración mínima. En la consola de AWS debes ver objetos en `batches/`, ejecuciones de la máquina de estados, registros en ambas tablas y las rutas HTTP configuradas.
+El archivo incluido en `logs/openssh-example.log` contiene 15 registros normales y cinco líneas sospechosas para una demostración mínima. En la consola de AWS debes ver objetos en `batches/`, ejecuciones de la máquina de estados, registros en ambas tablas y las rutas HTTP configuradas.
 
 ## Consultas manuales
 
@@ -75,8 +77,8 @@ curl "$API_URL/logs?top=5"
 ## Validaciones rápidas antes de desplegar
 
 ```bash
-python -m compileall -q src
-grep -nE '"Type": "(Map|Choice)"|"Retry"|RecentLogsByLastModified' infra/template.yaml
+chmod +x validate.sh
+./validate.sh
 ```
 
 ## Limpieza obligatoria
@@ -89,16 +91,10 @@ Cuando termines el video, ejecuta lo siguiente desde la raíz. Primero borra los
 
 El mensaje final confirma que se eliminaron el stack de aplicación y el bucket de artefactos. Si el comando se interrumpe, vuelve a ejecutarlo: es seguro mientras `.deployment.env` siga presente.
 
-## Reporte
+## Reporte final
 
-El borrador de dos páginas está en `report/REPORTE_BORRADOR.md`. Completa número de equipo e integrantes, exporta a PDF sin portada y agrega capturas como anexos si las necesitas. El texto principal ya explica el batch de 1 KiB, Map, Choice, Retry, GSI y endpoints.
+El reporte final está en `output/pdf/Practica-02-reporte.pdf`: tiene una página, no tiene portada, identifica al Equipo 2 y contiene el diagrama de arquitectura y una descripción de 202 palabras. `report/build_report.py` permite regenerarlo. Puedes agregar capturas como anexos si son necesarias.
 
 ## Publicar en GitHub
 
-Este directorio ya es un repositorio Git local. Tras crear un repositorio vacío en GitHub (por ejemplo `practica-2-nube`), publícalo con:
-
-```bash
-git remote add origin https://github.com/TU_USUARIO/practica-2-nube.git
-git branch -M main
-git push -u origin main
-```
+El repositorio de entrega está publicado en [github.com/davidvaldezm/practica-2-nube](https://github.com/davidvaldezm/practica-2-nube). Antes de enviarlo al profesor, verifica que tenga acceso al repositorio privado o cambia su visibilidad desde GitHub.

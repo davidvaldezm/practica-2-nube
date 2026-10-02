@@ -4,7 +4,7 @@ Description: Practica 2 - serverless OpenSSH logging system
 Parameters:
   ProjectName:
     Type: String
-    Default: practica2-nube
+    Default: practica2-equipo2
     AllowedPattern: '[a-z0-9-]+'
     Description: Lowercase prefix used in globally unique resource names.
 
@@ -267,7 +267,7 @@ Resources:
                     },
                     "Retry": [
                       {
-                        "ErrorEquals": ["Lambda.TooManyRequestsException", "Lambda.ServiceException", "DynamoDB.ProvisionedThroughputExceededException"],
+                        "ErrorEquals": ["Lambda.TooManyRequestsException", "Lambda.ServiceException", "Lambda.Unknown", "DynamoDB.ProvisionedThroughputExceededException"],
                         "IntervalSeconds": 2,
                         "MaxAttempts": 6,
                         "BackoffRate": 2.0
@@ -284,7 +284,7 @@ Resources:
                     },
                     "Retry": [
                       {
-                        "ErrorEquals": ["Lambda.TooManyRequestsException", "Lambda.ServiceException", "DynamoDB.ProvisionedThroughputExceededException"],
+                        "ErrorEquals": ["Lambda.TooManyRequestsException", "Lambda.ServiceException", "Lambda.Unknown", "DynamoDB.ProvisionedThroughputExceededException"],
                         "IntervalSeconds": 2,
                         "MaxAttempts": 6,
                         "BackoffRate": 2.0
