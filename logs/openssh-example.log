@@ -1,0 +1,20 @@
+Jun 15 10:00:01 web-01 sshd[1001]: Accepted publickey for deploy from 10.0.10.12 port 51922 ssh2: ED25519 SHA256:example1
+Jun 15 10:00:07 web-01 sshd[1002]: pam_unix(sshd:session): session opened for user deploy(uid=1001) by (uid=0)
+Jun 15 10:00:11 web-02 sshd[1003]: Connection closed by authenticating user guest 203.0.113.10 port 46122 [preauth]
+Jun 15 10:00:18 web-01 sshd[1004]: Invalid user admin from 198.51.100.42 port 54011
+Jun 15 10:00:25 web-03 sshd[1005]: Accepted password for analyst from 10.0.20.44 port 39212 ssh2
+Jun 15 10:00:31 web-02 sshd[1006]: pam_unix(sshd:session): session closed for user deploy
+Jun 15 10:00:38 web-01 sshd[1007]: error: POSSIBLE BREAK-IN ATTEMPT! from 198.51.100.42
+Jun 15 10:00:45 web-03 sshd[1008]: Accepted publickey for analyst from 10.0.20.44 port 48109 ssh2: RSA SHA256:example2
+Jun 15 10:00:52 web-02 sshd[1009]: Received disconnect from 203.0.113.10 port 46122:11: disconnected by user
+Jun 15 10:01:01 web-01 sshd[1010]: Invalid user oracle from 198.51.100.77 port 51229
+Jun 15 10:01:09 web-03 sshd[1011]: pam_unix(sshd:session): session opened for user analyst(uid=1002) by (uid=0)
+Jun 15 10:01:17 web-01 sshd[1012]: Accepted publickey for deploy from 10.0.10.12 port 51925 ssh2: ED25519 SHA256:example1
+Jun 15 10:01:25 web-02 sshd[1013]: Failed password for invalid user backup from 198.51.100.60 port 42345 ssh2
+Jun 15 10:01:33 web-03 sshd[1014]: pam_unix(sshd:session): session closed for user analyst
+Jun 15 10:01:41 web-01 sshd[1015]: error: POSSIBLE BREAK-IN ATTEMPT! from 203.0.113.221
+Jun 15 10:01:50 web-02 sshd[1016]: Accepted password for support from 10.0.20.15 port 54400 ssh2
+Jun 15 10:01:58 web-03 sshd[1017]: Connection closed by 10.0.20.44 port 48109
+Jun 15 10:02:06 web-01 sshd[1018]: Invalid user test from 198.51.100.18 port 56220
+Jun 15 10:02:14 web-02 sshd[1019]: Accepted publickey for deploy from 10.0.10.12 port 51933 ssh2: ED25519 SHA256:example1
+Jun 15 10:02:22 web-03 sshd[1020]: pam_unix(sshd:session): session opened for user analyst(uid=1002) by (uid=0)

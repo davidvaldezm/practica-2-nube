@@ -1,0 +1,397 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Practica 2 - serverless OpenSSH logging system
+
+Parameters:
+  ProjectName:
+    Type: String
+    Default: practica2-nube
+    AllowedPattern: '[a-z0-9-]+'
+    Description: Lowercase prefix used in globally unique resource names.
+
+Resources:
+  LogBucket:
+    Type: AWS::S3::Bucket
+    DependsOn: StartStateMachineFromS3Permission
+    Properties:
+      BucketName: !Sub '${ProjectName}-${AWS::AccountId}-${AWS::Region}-logs'
+      NotificationConfiguration:
+        LambdaConfigurations:
+          - Event: s3:ObjectCreated:*
+            Filter:
+              S3Key:
+                Rules:
+                  - Name: prefix
+                    Value: batches/
+                  - Name: suffix
+                    Value: .log
+            Function: !GetAtt StartStateMachineLambda.Arn
+
+  LogsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${ProjectName}-Logs'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: GSI1PK
+          AttributeType: S
+        - AttributeName: LastModified
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: RecentLogsByLastModified
+          KeySchema:
+            - AttributeName: GSI1PK
+              KeyType: HASH
+            - AttributeName: LastModified
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  SecurityAlertsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${ProjectName}-SecurityAlerts'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+
+  LambdaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: ReadBatchesAndWriteTables
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: s3:GetObject
+                # Build this ARN from parameters so the S3 notification dependency is not circular.
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::${ProjectName}-${AWS::AccountId}-${AWS::Region}-logs/*'
+              - Effect: Allow
+                Action:
+                  - dynamodb:PutItem
+                  - dynamodb:Scan
+                  - dynamodb:Query
+                Resource:
+                  - !GetAtt LogsTable.Arn
+                  - !Sub '${LogsTable.Arn}/index/RecentLogsByLastModified'
+                  - !GetAtt SecurityAlertsTable.Arn
+
+  StartExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: StartLogClassification
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: states:StartExecution
+                Resource: !Ref LogClassificationStateMachine
+
+  StateMachineRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: states.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: InvokeLogProcessingLambdas
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource:
+                  - !GetAtt SplitBatchLambda.Arn
+                  - !GetAtt ClassifyLineLambda.Arn
+                  - !GetAtt WriteLogLambda.Arn
+                  - !GetAtt WriteAlertLambda.Arn
+
+  SplitBatchLambda:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub '${ProjectName}-split-batch'
+      Runtime: python3.12
+      Handler: split_batch.handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Timeout: 30
+      Code: ../src
+
+  ClassifyLineLambda:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub '${ProjectName}-classify-line'
+      Runtime: python3.12
+      Handler: classify.handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Timeout: 15
+      Code: ../src
+
+  WriteLogLambda:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub '${ProjectName}-write-log'
+      Runtime: python3.12
+      Handler: write_log.handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Timeout: 15
+      Environment:
+        Variables:
+          LOGS_TABLE: !Ref LogsTable
+      Code: ../src
+
+  WriteAlertLambda:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub '${ProjectName}-write-alert'
+      Runtime: python3.12
+      Handler: write_alert.handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Timeout: 15
+      Environment:
+        Variables:
+          ALERTS_TABLE: !Ref SecurityAlertsTable
+      Code: ../src
+
+  GetAlertsLambda:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub '${ProjectName}-get-alerts'
+      Runtime: python3.12
+      Handler: get_alerts.handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Timeout: 15
+      Environment:
+        Variables:
+          ALERTS_TABLE: !Ref SecurityAlertsTable
+      Code: ../src
+
+  GetLogsLambda:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub '${ProjectName}-get-logs'
+      Runtime: python3.12
+      Handler: get_logs.handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Timeout: 15
+      Environment:
+        Variables:
+          LOGS_TABLE: !Ref LogsTable
+      Code: ../src
+
+  LogClassificationStateMachine:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub '${ProjectName}-classification'
+      RoleArn: !GetAtt StateMachineRole.Arn
+      DefinitionString: !Sub |
+        {
+          "Comment": "Split each S3 batch, classify every line, then route it with Choice.",
+          "StartAt": "SplitBatch",
+          "States": {
+            "SplitBatch": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::lambda:invoke",
+              "Parameters": {
+                "FunctionName": "${SplitBatchLambda.Arn}",
+                "Payload.$": "$"
+              },
+              "OutputPath": "$.Payload",
+              "Next": "ClassifyLines"
+            },
+            "ClassifyLines": {
+              "Type": "Map",
+              "ItemsPath": "$.lines",
+              "ItemSelector": {
+                "line.$": "$$.Map.Item.Value",
+                "last_modified.$": "$.last_modified"
+              },
+              "ItemProcessor": {
+                "ProcessorConfig": {"Mode": "INLINE"},
+                "StartAt": "Classify",
+                "States": {
+                  "Classify": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::lambda:invoke",
+                    "Parameters": {
+                      "FunctionName": "${ClassifyLineLambda.Arn}",
+                      "Payload.$": "$"
+                    },
+                    "OutputPath": "$.Payload",
+                    "Next": "Suspicious?"
+                  },
+                  "Suspicious?": {
+                    "Type": "Choice",
+                    "Choices": [
+                      {"Variable": "$.is_suspicious", "BooleanEquals": true, "Next": "WriteAlert"}
+                    ],
+                    "Default": "WriteLog"
+                  },
+                  "WriteAlert": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::lambda:invoke",
+                    "Parameters": {
+                      "FunctionName": "${WriteAlertLambda.Arn}",
+                      "Payload.$": "$"
+                    },
+                    "Retry": [
+                      {
+                        "ErrorEquals": ["Lambda.TooManyRequestsException", "Lambda.ServiceException", "DynamoDB.ProvisionedThroughputExceededException"],
+                        "IntervalSeconds": 2,
+                        "MaxAttempts": 6,
+                        "BackoffRate": 2.0
+                      }
+                    ],
+                    "End": true
+                  },
+                  "WriteLog": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::lambda:invoke",
+                    "Parameters": {
+                      "FunctionName": "${WriteLogLambda.Arn}",
+                      "Payload.$": "$"
+                    },
+                    "Retry": [
+                      {
+                        "ErrorEquals": ["Lambda.TooManyRequestsException", "Lambda.ServiceException", "DynamoDB.ProvisionedThroughputExceededException"],
+                        "IntervalSeconds": 2,
+                        "MaxAttempts": 6,
+                        "BackoffRate": 2.0
+                      }
+                    ],
+                    "End": true
+                  }
+                }
+              },
+              "End": true
+            }
+          }
+        }
+
+  StartStateMachineLambda:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub '${ProjectName}-start-execution'
+      Runtime: python3.12
+      Handler: starter.handler
+      Role: !GetAtt StartExecutionRole.Arn
+      Timeout: 15
+      Environment:
+        Variables:
+          STATE_MACHINE_ARN: !Ref LogClassificationStateMachine
+      Code: ../src
+
+  StartStateMachineFromS3Permission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref StartStateMachineLambda
+      Principal: s3.amazonaws.com
+
+  HttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub '${ProjectName}-api'
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins: ['*']
+        AllowMethods: [GET]
+        AllowHeaders: ['content-type']
+
+  DefaultStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref HttpApi
+      StageName: $default
+      AutoDeploy: true
+
+  AlertsIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref HttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt GetAlertsLambda.Arn
+      PayloadFormatVersion: '2.0'
+
+  LogsIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref HttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt GetLogsLambda.Arn
+      PayloadFormatVersion: '2.0'
+
+  AlertsRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: GET /alerts
+      Target: !Join ['/', ['integrations', !Ref AlertsIntegration]]
+
+  LogsRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: GET /logs
+      Target: !Join ['/', ['integrations', !Ref LogsIntegration]]
+
+  AllowApiGatewayAlerts:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetAlertsLambda
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub '${HttpApi.ExecutionArn}/*/*'
+
+  AllowApiGatewayLogs:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetLogsLambda
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub '${HttpApi.ExecutionArn}/*/*'
+
+Outputs:
+  LogBucketName:
+    Description: Bucket that receives log batches.
+    Value: !Ref LogBucket
+  LogsTableName:
+    Value: !Ref LogsTable
+  SecurityAlertsTableName:
+    Value: !Ref SecurityAlertsTable
+  StateMachineArn:
+    Value: !Ref LogClassificationStateMachine
+  ApiUrl:
+    Description: HTTP API base URL.
+    Value: !Sub 'https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com'
