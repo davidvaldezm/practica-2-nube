@@ -1,8 +1,8 @@
 # Práctica 2: Logging System
 
-**Equipo:** [número de equipo]  
-**Integrantes:** [nombre 1], [nombre 2]  
-**Materia:** Desarrollo en la Nube  
+**Equipo:** 2<br>
+**Integrantes:** David Valdez, Vittorio Catino y Juan Pablo Gutiérrez<br>
+**Materia:** Desarrollo en la Nube<br>
 **Fecha:** 1 de octubre de 2026
 
 ## Descripción del proyecto (revisar y exportar a PDF)
@@ -13,7 +13,7 @@ La máquina de estados descarga el lote mediante una Lambda y lo divide en líne
 
 La tabla `Logs` usa el GSI `RecentLogsByLastModified`, con una clave de partición fija y la hora real de llegada del objeto a S3 como clave de ordenamiento. Así, `GET /logs?top=N` ejecuta Query con `ScanIndexForward=false`, en vez de Scan. El HTTP API también ofrece `GET /alerts`, que devuelve id, timestamp, host, log y severity. Toda la infraestructura se despliega con CloudFormation y se elimina con `teardown.sh`.
 
-> Antes de exportar: sustituye los datos entre corchetes y agrega capturas como anexos si las necesitas. El texto principal tiene aproximadamente 225 palabras.
+> Puedes agregar capturas como anexos si las necesitas. El texto principal tiene aproximadamente 225 palabras.
 
 ```mermaid
 flowchart LR
