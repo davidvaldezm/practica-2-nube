@@ -4,6 +4,8 @@ Sistema serverless para ingerir batches de OpenSSH, clasificar líneas sospechos
 
 **Equipo 2:** David Valdez, Vittorio Catino y Juan Pablo Gutiérrez.
 
+Validado en AWS Academy el 29 de noviembre de 2026. La demostración real y la limpieza terminaron correctamente; los resultados están en [docs/validacion-aws.md](docs/validacion-aws.md). El video final dura 9:20 y se entrega como MP4 separado y dentro del ZIP de entrega.
+
 ## Arquitectura
 
 ```text
