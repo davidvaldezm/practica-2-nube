@@ -2,11 +2,18 @@ AWSTemplateFormatVersion: '2010-09-09'
 Description: Practica 2 - serverless OpenSSH logging system
 
 Parameters:
+  ExistingRoleArn:
+    Type: String
+    Default: ''
+    Description: Optional preconfigured lab role trusted by Lambda and Step Functions.
   ProjectName:
     Type: String
     Default: practica2-equipo2
     AllowedPattern: '[a-z0-9-]+'
     Description: Lowercase prefix used in globally unique resource names.
+
+Conditions:
+  CreateRoles: !Equals [!Ref ExistingRoleArn, '']
 
 Resources:
   SplitBatchLogGroup:
@@ -101,6 +108,7 @@ Resources:
 
   LambdaExecutionRole:
     Type: AWS::IAM::Role
+    Condition: CreateRoles
     Properties:
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
@@ -132,6 +140,7 @@ Resources:
 
   StartExecutionRole:
     Type: AWS::IAM::Role
+    Condition: CreateRoles
     Properties:
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
@@ -153,6 +162,7 @@ Resources:
 
   StateMachineRole:
     Type: AWS::IAM::Role
+    Condition: CreateRoles
     Properties:
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
@@ -180,7 +190,7 @@ Resources:
       FunctionName: !Sub '${ProjectName}-split-batch'
       Runtime: python3.12
       Handler: split_batch.handler
-      Role: !GetAtt LambdaExecutionRole.Arn
+      Role: !If [CreateRoles, !GetAtt LambdaExecutionRole.Arn, !Ref ExistingRoleArn]
       Timeout: 30
       Code: ../src
 
@@ -190,7 +200,7 @@ Resources:
       FunctionName: !Sub '${ProjectName}-classify-line'
       Runtime: python3.12
       Handler: classify.handler
-      Role: !GetAtt LambdaExecutionRole.Arn
+      Role: !If [CreateRoles, !GetAtt LambdaExecutionRole.Arn, !Ref ExistingRoleArn]
       Timeout: 15
       Code: ../src
 
@@ -200,7 +210,7 @@ Resources:
       FunctionName: !Sub '${ProjectName}-write-log'
       Runtime: python3.12
       Handler: write_log.handler
-      Role: !GetAtt LambdaExecutionRole.Arn
+      Role: !If [CreateRoles, !GetAtt LambdaExecutionRole.Arn, !Ref ExistingRoleArn]
       Timeout: 15
       Environment:
         Variables:
@@ -213,7 +223,7 @@ Resources:
       FunctionName: !Sub '${ProjectName}-write-alert'
       Runtime: python3.12
       Handler: write_alert.handler
-      Role: !GetAtt LambdaExecutionRole.Arn
+      Role: !If [CreateRoles, !GetAtt LambdaExecutionRole.Arn, !Ref ExistingRoleArn]
       Timeout: 15
       Environment:
         Variables:
@@ -226,7 +236,7 @@ Resources:
       FunctionName: !Sub '${ProjectName}-get-alerts'
       Runtime: python3.12
       Handler: get_alerts.handler
-      Role: !GetAtt LambdaExecutionRole.Arn
+      Role: !If [CreateRoles, !GetAtt LambdaExecutionRole.Arn, !Ref ExistingRoleArn]
       Timeout: 15
       Environment:
         Variables:
@@ -239,7 +249,7 @@ Resources:
       FunctionName: !Sub '${ProjectName}-get-logs'
       Runtime: python3.12
       Handler: get_logs.handler
-      Role: !GetAtt LambdaExecutionRole.Arn
+      Role: !If [CreateRoles, !GetAtt LambdaExecutionRole.Arn, !Ref ExistingRoleArn]
       Timeout: 15
       Environment:
         Variables:
@@ -250,7 +260,7 @@ Resources:
     Type: AWS::StepFunctions::StateMachine
     Properties:
       StateMachineName: !Sub '${ProjectName}-classification'
-      RoleArn: !GetAtt StateMachineRole.Arn
+      RoleArn: !If [CreateRoles, !GetAtt StateMachineRole.Arn, !Ref ExistingRoleArn]
       DefinitionString: !Sub |
         {
           "Comment": "Split each S3 batch, classify every line, then route it with Choice.",
@@ -341,7 +351,7 @@ Resources:
       FunctionName: !Sub '${ProjectName}-start-execution'
       Runtime: python3.12
       Handler: starter.handler
-      Role: !GetAtt StartExecutionRole.Arn
+      Role: !If [CreateRoles, !GetAtt StartExecutionRole.Arn, !Ref ExistingRoleArn]
       Timeout: 15
       Environment:
         Variables:

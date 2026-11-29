@@ -48,6 +48,15 @@ PROJECT_NAME=practica2-equipo2 STACK_NAME=practica2-equipo2 ./deploy.sh
 
 ## Generar batches y comprobar la API
 
+En AWS Academy, si la cuenta no permite `iam:CreateRole`, usa el rol preconfigurado del laboratorio (debe confiar en Lambda y Step Functions):
+
+```bash
+ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+EXISTING_ROLE_ARN="arn:aws:iam::$ACCOUNT_ID:role/LabRole" ./deploy.sh
+```
+
+El parámetro `ExistingRoleArn` evita crear los tres roles IAM y conserva el rol compartido durante el teardown. En una cuenta con permisos IAM, el despliegue predeterminado crea los roles dedicados.
+
 El script conserva el batch objetivo de **1,024 bytes** y rechaza intervalos menores de 30 segundos, como pide la práctica:
 
 ```bash

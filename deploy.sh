@@ -29,7 +29,7 @@ aws cloudformation package \
 aws cloudformation deploy \
   --template-file "$PACKAGED_TEMPLATE" \
   --stack-name "$STACK_NAME" \
-  --parameter-overrides "ProjectName=$PROJECT_NAME" \
+  --parameter-overrides "ProjectName=$PROJECT_NAME" "ExistingRoleArn=${EXISTING_ROLE_ARN:-}" \
   --capabilities CAPABILITY_NAMED_IAM \
   --no-fail-on-empty-changeset \
   --region "$REGION"
