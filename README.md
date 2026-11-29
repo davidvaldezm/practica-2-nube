@@ -62,7 +62,11 @@ Para usar el archivo real proporcionado en clase sin cambiar el repositorio:
 LOG_FILE=/ruta/al/loghub-openssh.log ./start_logging.sh 30
 ```
 
-El archivo incluido en `logs/openssh-example.log` contiene 15 registros normales y cinco líneas sospechosas para una demostración mínima. En la consola de AWS debes ver objetos en `batches/`, ejecuciones de la máquina de estados, registros en ambas tablas y las rutas HTTP configuradas.
+El archivo predeterminado `logs/OpenSSH-demo.log` contiene las primeras 24 líneas del dataset real Loghub OpenSSH: 18 normales y seis sospechosas. La procedencia está documentada en `logs/SOURCE.md`. En la consola de AWS debes ver objetos en `batches/`, ejecuciones de la máquina de estados, registros en ambas tablas y las rutas HTTP configuradas.
+
+El dataset completo puede descargarse con `curl -fL https://raw.githubusercontent.com/logpai/loghub/master/OpenSSH/OpenSSH_2k.log -o logs/OpenSSH_2k.log` y usarse mediante `LOG_FILE=logs/OpenSSH_2k.log ./start_logging.sh 30`. Para el video se usa la muestra de 24 líneas, que conserva los lotes de 1 KiB y permite completar la ingesta en aproximadamente un minuto.
+
+Los reintentos reconocen `DynamoDBThrottlingError`: las Lambdas convierten los errores de capacidad en esa excepción explícita, que Step Functions reintenta con espera exponencial. Los grupos de logs de las siete Lambdas también pertenecen al stack y se eliminan durante la limpieza.
 
 ## Consultas manuales
 

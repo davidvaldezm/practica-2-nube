@@ -5,6 +5,7 @@ import os
 import sys
 import types
 import unittest
+from unittest.mock import Mock
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -69,6 +70,7 @@ get_logs = importlib.import_module("get_logs")
 get_alerts = importlib.import_module("get_alerts")
 split_batch = importlib.import_module("split_batch")
 starter = importlib.import_module("starter")
+persistence = importlib.import_module("persistence")
 
 
 def event(line, last_modified="2026-10-01T12:00:00+00:00"):
@@ -76,6 +78,39 @@ def event(line, last_modified="2026-10-01T12:00:00+00:00"):
 
 
 class LambdaContractTests(unittest.TestCase):
+    def test_logs_query_continues_until_top_across_pages(self):
+        original = get_logs.TABLE
+        table = Mock()
+        table.query.side_effect = [
+            {"Items": [{"id": "newest"}], "LastEvaluatedKey": {"id": "newest"}},
+            {"Items": [{"id": "older"}]},
+        ]
+        get_logs.TABLE = table
+        try:
+            response = get_logs.handler({"queryStringParameters": {"top": "2"}}, None)
+            self.assertEqual([item["id"] for item in json.loads(response["body"])], ["newest", "older"])
+            self.assertEqual(table.query.call_args_list[1].kwargs["Limit"], 1)
+            self.assertEqual(table.query.call_args_list[1].kwargs["ExclusiveStartKey"], {"id": "newest"})
+        finally:
+            get_logs.TABLE = original
+
+    def test_throttling_exposes_the_workflow_retry_error(self):
+        error = Exception("capacity exceeded")
+        error.response = {"Error": {"Code": "ProvisionedThroughputExceededException"}}
+        table = Mock()
+        table.put_item.side_effect = error
+        with self.assertRaises(persistence.DynamoDBThrottlingError):
+            persistence.put_item(table, {"id": "test"})
+
+    def test_non_throttling_errors_are_not_hidden(self):
+        error = Exception("access denied")
+        error.response = {"Error": {"Code": "AccessDeniedException"}}
+        table = Mock()
+        table.put_item.side_effect = error
+        with self.assertRaises(Exception) as caught:
+            persistence.put_item(table, {"id": "test"})
+        self.assertIs(caught.exception, error)
+
     def test_classification_and_routing_payloads(self):
         normal = event("Jun 15 10:00:01 web-01 sshd[1]: Accepted publickey for deploy")
         alert = event("Jun 15 10:00:18 web-01 sshd[2]: Invalid user admin from 198.51.100.42")

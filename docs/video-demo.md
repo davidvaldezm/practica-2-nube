@@ -1,6 +1,6 @@
 # Guion de demostración - Práctica 2
 
-Duración objetivo: 7 minutos. Grabar pantalla completa, con terminal y AWS Console visibles. Antes de iniciar, tener una terminal en la raíz del proyecto y dos pestañas de AWS Console: S3 y Step Functions.
+Duración objetivo: 7-9 minutos. Grabar el navegador con CloudShell y AWS Console visibles. Antes de iniciar, tener el proyecto desplegado y pestañas de AWS Console: S3, DynamoDB, Step Functions, Lambda y API Gateway.
 
 ## Preparación (no necesariamente grabada)
 
@@ -18,7 +18,9 @@ Duración objetivo: 7 minutos. Grabar pantalla completa, con terminal y AWS Cons
 5. **4:10-5:00 - Datos.** Actualizar las tablas DynamoDB. Mostrar elementos normales en `Logs`, alertas en `SecurityAlerts` y el GSI `RecentLogsByLastModified` de Logs.
 6. **5:00-5:50 - API.** Ejecutar `./verify_api.sh 10`. Dejar visibles las respuestas de `GET /alerts` y `GET /logs?top=10`; señalar los campos de cada alerta y que los logs se obtienen con Query descendente al GSI.
 7. **5:50-6:40 - Código.** Mostrar brevemente `infra/template.yaml`, `start_logging.sh` y el README. Señalar infraestructura como código, lote de 1 KiB, límite de 30 segundos, Map, Choice, Retry y teardown.
-8. **6:40-7:00 - Limpieza.** Ejecutar `./teardown.sh` y mostrar el mensaje final. Actualizar CloudFormation o S3 para confirmar que ya no existen los recursos.
+8. **6:40-9:00 - Limpieza.** Ejecutar `./teardown.sh` y mostrar el mensaje final. Esperar el borrado real del stack, que puede tardar varios minutos. Actualizar CloudFormation o S3 para confirmar que ya no existen los recursos. Si la espera acerca el video al límite de diez minutos, comprimir únicamente este tramo, conservando el comando inicial y la confirmación final.
+
+Con una ingesta de `logs/OpenSSH-demo.log` y tablas vacías se esperan tres objetos S3, tres ejecuciones exitosas, 18 elementos en Logs y seis en SecurityAlerts. Esperar la actualización del GSI antes de consultar `/logs`. La clasificación literal no considera sospechosa una línea que solo contenga `invalid user` en minúsculas.
 
 ## Evidencia mínima antes de cerrar
 

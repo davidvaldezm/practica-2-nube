@@ -3,8 +3,13 @@
 set -Eeuo pipefail
 
 INTERVAL_SECONDS="${1:-}"
-LOG_FILE="${LOG_FILE:-logs/openssh-example.log}"
+LOG_FILE="${LOG_FILE:-logs/OpenSSH-demo.log}"
 BATCH_BYTES="${BATCH_BYTES:-1024}"
+
+if [[ ! "$BATCH_BYTES" =~ ^[0-9]+$ ]] || (( BATCH_BYTES < 1 )); then
+  echo "BATCH_BYTES must be a positive integer" >&2
+  exit 1
+fi
 
 if [[ ! "$INTERVAL_SECONDS" =~ ^[0-9]+$ ]] || (( INTERVAL_SECONDS < 30 )); then
   echo "Usage: ./start_logging.sh SECONDS (SECONDS must be at least 30)" >&2

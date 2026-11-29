@@ -2,6 +2,7 @@
 import os
 
 import boto3
+from persistence import put_item
 
 
 TABLE = boto3.resource("dynamodb").Table(os.environ["ALERTS_TABLE"])
@@ -16,5 +17,5 @@ def handler(event, _context):
         "severity": event["severity"],
         "LastModified": event["last_modified"],
     }
-    TABLE.put_item(Item=item)
+    put_item(TABLE, item)
     return {"id": item["id"], "stored": "SecurityAlerts"}

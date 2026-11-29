@@ -9,6 +9,42 @@ Parameters:
     Description: Lowercase prefix used in globally unique resource names.
 
 Resources:
+  SplitBatchLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${ProjectName}-split-batch'
+      RetentionInDays: 7
+  ClassifyLineLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${ProjectName}-classify-line'
+      RetentionInDays: 7
+  WriteLogLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${ProjectName}-write-log'
+      RetentionInDays: 7
+  WriteAlertLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${ProjectName}-write-alert'
+      RetentionInDays: 7
+  GetAlertsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${ProjectName}-get-alerts'
+      RetentionInDays: 7
+  GetLogsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${ProjectName}-get-logs'
+      RetentionInDays: 7
+  StarterLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${ProjectName}-start-execution'
+      RetentionInDays: 7
+
   LogBucket:
     Type: AWS::S3::Bucket
     DependsOn: StartStateMachineFromS3Permission
@@ -267,7 +303,7 @@ Resources:
                     },
                     "Retry": [
                       {
-                        "ErrorEquals": ["Lambda.TooManyRequestsException", "Lambda.ServiceException", "Lambda.Unknown", "DynamoDB.ProvisionedThroughputExceededException"],
+                        "ErrorEquals": ["DynamoDBThrottlingError", "Lambda.TooManyRequestsException", "Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException"],
                         "IntervalSeconds": 2,
                         "MaxAttempts": 6,
                         "BackoffRate": 2.0
@@ -284,7 +320,7 @@ Resources:
                     },
                     "Retry": [
                       {
-                        "ErrorEquals": ["Lambda.TooManyRequestsException", "Lambda.ServiceException", "Lambda.Unknown", "DynamoDB.ProvisionedThroughputExceededException"],
+                        "ErrorEquals": ["DynamoDBThrottlingError", "Lambda.TooManyRequestsException", "Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException"],
                         "IntervalSeconds": 2,
                         "MaxAttempts": 6,
                         "BackoffRate": 2.0
@@ -318,6 +354,8 @@ Resources:
       Action: lambda:InvokeFunction
       FunctionName: !Ref StartStateMachineLambda
       Principal: s3.amazonaws.com
+      SourceAccount: !Ref AWS::AccountId
+      SourceArn: !Sub 'arn:${AWS::Partition}:s3:::${ProjectName}-${AWS::AccountId}-${AWS::Region}-logs'
 
   HttpApi:
     Type: AWS::ApiGatewayV2::Api
@@ -372,7 +410,7 @@ Resources:
       Action: lambda:InvokeFunction
       FunctionName: !Ref GetAlertsLambda
       Principal: apigateway.amazonaws.com
-      SourceArn: !Sub '${HttpApi.ExecutionArn}/*/*'
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApi}/*/GET/alerts'
 
   AllowApiGatewayLogs:
     Type: AWS::Lambda::Permission
@@ -380,7 +418,7 @@ Resources:
       Action: lambda:InvokeFunction
       FunctionName: !Ref GetLogsLambda
       Principal: apigateway.amazonaws.com
-      SourceArn: !Sub '${HttpApi.ExecutionArn}/*/*'
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApi}/*/GET/logs'
 
 Outputs:
   LogBucketName:

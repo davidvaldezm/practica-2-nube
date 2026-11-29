@@ -23,14 +23,22 @@ def handler(event, _context):
     except (TypeError, ValueError):
         top = 10
     top = min(max(top, 1), 1000)
-    response = TABLE.query(
-        IndexName="RecentLogsByLastModified",
-        KeyConditionExpression=Key("GSI1PK").eq("LOG"),
-        Limit=top,
-        ScanIndexForward=False,
-    )
+    items = []
+    query = {
+        "IndexName": "RecentLogsByLastModified",
+        "KeyConditionExpression": Key("GSI1PK").eq("LOG"),
+        "Limit": top,
+        "ScanIndexForward": False,
+    }
+    while len(items) < top:
+        query["Limit"] = top - len(items)
+        response = TABLE.query(**query)
+        items.extend(response.get("Items", []))
+        if "LastEvaluatedKey" not in response:
+            break
+        query["ExclusiveStartKey"] = response["LastEvaluatedKey"]
     return {
         "statusCode": 200,
         "headers": {"content-type": "application/json"},
-        "body": json.dumps(response.get("Items", []), default=_json_default),
+        "body": json.dumps(items, default=_json_default),
     }

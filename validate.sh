@@ -12,5 +12,5 @@ fi
 grep -q '"Type": "Map"' infra/template.yaml
 grep -q '"Type": "Choice"' infra/template.yaml
 grep -q 'RecentLogsByLastModified' infra/template.yaml
-grep -q 'Lambda.Unknown' infra/template.yaml
+grep -q 'DynamoDBThrottlingError' infra/template.yaml
 echo 'Local validation passed: code, handlers, Map, Choice, GSI and Retry are present.'

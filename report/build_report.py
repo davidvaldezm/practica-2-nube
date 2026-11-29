@@ -1,5 +1,6 @@
 """Genera el reporte PDF de una página para la Práctica 2."""
 import os
+import math
 from pathlib import Path
 
 from reportlab.lib.colors import HexColor
@@ -39,32 +40,39 @@ def arrow(c, x1, y1, x2, y2):
     c.setStrokeColor(ACCENT)
     c.setLineWidth(1.25)
     c.line(x1, y1, x2, y2)
-    c.line(x2, y2, x2 - 5, y2 + 3)
-    c.line(x2, y2, x2 - 5, y2 - 3)
+    angle = math.atan2(y2 - y1, x2 - x1)
+    for offset in (-0.5, 0.5):
+        c.line(x2, y2, x2 - 6 * math.cos(angle + offset), y2 - 6 * math.sin(angle + offset))
 
 
 def draw_architecture(c, y):
     c.setFillColor(INK)
     c.setFont("Helvetica-Bold", 10)
     c.drawString(LEFT, y, "Arquitectura")
-    y -= 52
-    boxes = [
-        (46, "OpenSSH", "start_logging.sh"),
-        (152, "S3", "batches/ ~1 KiB"),
-        (258, "Step Functions", "split → Map → Choice"),
-        (390, "SecurityAlerts", "alertas"),
-        (496, "Logs + GSI", "LastModified"),
-    ]
-    for x, title, subtitle in boxes:
-        box(c, x, y, 80 if x != 258 else 106, title, subtitle)
-    arrow(c, 126, y + 19, 152, y + 19)
-    arrow(c, 232, y + 19, 258, y + 19)
-    arrow(c, 364, y + 26, 390, y + 26)
-    arrow(c, 364, y + 12, 496, y + 12)
+    y -= 55
+    box(c, 46, y, 104, "OpenSSH", "start_logging.sh / 30 s")
+    box(c, 184, y, 104, "S3", "batches/ ~1 KiB")
+    box(c, 322, y, 244, "Step Functions", "Lambda inicio > split > Map > classify > Choice")
+    arrow(c, 150, y + 19, 184, y + 19)
+    arrow(c, 288, y + 19, 322, y + 19)
+    lower = y - 90
+    box(c, 184, lower, 156, "SecurityAlerts", "Lambda write-alert / Retry")
+    box(c, 410, lower, 156, "Logs + GSI LastModified", "Lambda write-log / Retry")
+    arrow(c, 403, y, 262, lower + 38)
+    arrow(c, 488, y, 488, lower + 38)
+    c.setFillColor(INK)
+    c.setFont("Helvetica", 8)
+    c.drawString(300, y - 30, "sospechosas")
+    c.drawString(495, y - 30, "normales")
+    bottom = lower - 80
+    box(c, 184, bottom, 156, "Lambda get-alerts", "GET /alerts")
+    box(c, 410, bottom, 156, "Lambda get-logs", "GET /logs?top=N / Query")
+    arrow(c, 262, lower, 262, bottom + 38)
+    arrow(c, 488, lower, 488, bottom + 38)
     c.setFillColor(ACCENT)
-    c.setFont("Helvetica-Bold", 7.8)
-    c.drawCentredString(443, y + 46, "HTTP API: GET /alerts · GET /logs?top=N")
-    return y - 12
+    c.setFont("Helvetica-Bold", 9)
+    c.drawCentredString(375, bottom - 20, "API Gateway - HTTP API")
+    return bottom - 30
 
 
 def main():
